@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gin-ai-starter
+  labels:
+    app: gin-ai-starter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gin-ai-starter
+  template:
+    metadata:
+      labels:
+        app: gin-ai-starter
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/your-org/gin-ai-starter:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APP_NAME
+              value: gin-ai-starter
+            - name: APP_PORT
+              value: "8080"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
