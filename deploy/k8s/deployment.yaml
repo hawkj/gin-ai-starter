@@ -23,8 +23,12 @@ spec:
           env:
             - name: APP_NAME
               value: gin-ai-starter
+            - name: APP_ENV
+              value: prod
             - name: APP_PORT
               value: "8080"
+            - name: REDIS_DB
+              value: "0"
           readinessProbe:
             httpGet:
               path: /health

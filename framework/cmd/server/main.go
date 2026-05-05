@@ -15,12 +15,18 @@ import (
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
 	"github.com/brick/gin-ai-starter/framework/internal/bootstrap"
 	"github.com/brick/gin-ai-starter/framework/internal/config"
+	"github.com/brick/gin-ai-starter/framework/internal/email"
 	"github.com/brick/gin-ai-starter/framework/internal/handler"
+	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 	"github.com/brick/gin-ai-starter/framework/internal/middleware"
 )
 
 func main() {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("config load failed", "error", err)
+		os.Exit(1)
+	}
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
 	baseCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -39,19 +45,29 @@ func main() {
 	}
 	kafkaPublisher := bootstrap.InitKafka(cfg)
 
+	bundle, err := i18n.Load()
+	if err != nil {
+		logger.Error("i18n load failed", "error", err)
+		os.Exit(1)
+	}
+
+	mail := email.NewSender(logger, cfg)
+
 	app := &appctx.AppContext{
-		BaseCtx: baseCtx,
-		Config:  cfg,
+		BaseCtx:  baseCtx,
+		Config:   cfg,
 		CPUCores: cpuCores,
-		Logger:  logger,
-		DB:      db,
-		Redis:   redisClient,
-		Kafka:   kafkaPublisher,
+		Logger:   logger,
+		DB:       db,
+		Redis:    redisClient,
+		Kafka:    kafkaPublisher,
+		Mail:     mail,
+		I18n:     bundle,
 	}
 	defer app.Close()
 
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery(), middleware.UIDMiddleware())
+	r.Use(gin.Logger(), gin.Recovery(), middleware.LocaleMiddleware(cfg.I18n.DefaultLocale), middleware.UIDMiddleware())
 	handler.New(app).RegisterRoutes(r)
 
 	srv := &http.Server{

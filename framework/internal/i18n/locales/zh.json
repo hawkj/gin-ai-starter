@@ -1,0 +1,4 @@
+{
+  "error.missing_uid": "缺少用户身份标识。",
+  "error.internal": "服务器内部错误。"
+}

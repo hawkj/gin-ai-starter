@@ -1,0 +1,4 @@
+{
+  "error.missing_uid": "User identity is required.",
+  "error.internal": "An internal error occurred."
+}

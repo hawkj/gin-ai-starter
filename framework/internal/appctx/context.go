@@ -8,17 +8,21 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/brick/gin-ai-starter/framework/internal/config"
+	"github.com/brick/gin-ai-starter/framework/internal/email"
+	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 	"github.com/brick/gin-ai-starter/framework/internal/mq"
 )
 
 type AppContext struct {
-	BaseCtx context.Context
-	Config  config.Config
+	BaseCtx  context.Context
+	Config   config.Config
 	CPUCores int
-	Logger  *slog.Logger
-	DB      *sqlx.DB
-	Redis   *redis.Client
-	Kafka   mq.Publisher
+	Logger   *slog.Logger
+	DB       *sqlx.DB
+	Redis    *redis.Client
+	Kafka    mq.Publisher
+	Mail     email.Sender
+	I18n     *i18n.Bundle
 }
 
 func (a *AppContext) Close() {

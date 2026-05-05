@@ -10,12 +10,17 @@ import (
 	"github.com/brick/gin-ai-starter/framework/internal/config"
 	"github.com/brick/gin-ai-starter/framework/internal/mq"
 	redisclient "github.com/brick/gin-ai-starter/framework/pkg/cache/redis"
+	"github.com/brick/gin-ai-starter/framework/pkg/common"
 	"github.com/brick/gin-ai-starter/framework/pkg/db/postgres"
 	kafkapub "github.com/brick/gin-ai-starter/framework/pkg/mq/kafka"
 )
 
 func InitPostgres(ctx context.Context, logger *slog.Logger, cfg config.Config, cpuCores int) (*sqlx.DB, error) {
-	maxOpenConns, maxIdleConns := PostgresPoolSize(cfg, cpuCores)
+	maxOpenConns := common.ScaledByCPU(cpuCores, cfg.PG.MaxOpenConnsPerCore, cfg.PG.MinTotalMaxOpenConns)
+	maxIdleConns := common.ScaledByCPU(cpuCores, cfg.PG.MaxIdleConnsPerCore, cfg.PG.MinTotalMaxIdleConns)
+	if maxIdleConns > maxOpenConns {
+		maxIdleConns = maxOpenConns
+	}
 
 	return postgres.Open(
 		ctx,
@@ -34,40 +39,13 @@ func InitPostgres(ctx context.Context, logger *slog.Logger, cfg config.Config, c
 	)
 }
 
-func PostgresPoolSize(cfg config.Config, cpuCores int) (maxOpenConns int, maxIdleConns int) {
-	maxOpenConns = scaledByCPU(cpuCores, cfg.PG.MaxOpenConnsPerCore, cfg.PG.MinTotalMaxOpenConns)
-	maxIdleConns = scaledByCPU(cpuCores, cfg.PG.MaxIdleConnsPerCore, cfg.PG.MinTotalMaxIdleConns)
-	if maxIdleConns > maxOpenConns {
-		maxIdleConns = maxOpenConns
-	}
-	return
-}
-
-func scaledByCPU(cpuCores int, perCore int, minTotal int) int {
-	if cpuCores < 1 {
-		cpuCores = 1
-	}
-	if perCore < 0 {
-		perCore = 0
-	}
-	total := cpuCores * perCore
-	if total < minTotal {
-		total = minTotal
-	}
-	return total
-}
-
-func RedisPoolSize(cfg config.Config, cpuCores int) (poolSize int, minIdleConns int) {
-	poolSize = scaledByCPU(cpuCores, cfg.Redis.PoolSizePerCore, cfg.Redis.MinTotalPoolSize)
-	minIdleConns = scaledByCPU(cpuCores, cfg.Redis.MinIdleConnsPerCore, cfg.Redis.MinTotalMinIdleConns)
-	if minIdleConns > poolSize {
-		minIdleConns = poolSize
-	}
-	return
-}
-
 func InitRedis(ctx context.Context, logger *slog.Logger, cfg config.Config, cpuCores int) (*redis.Client, error) {
-	poolSize, minIdle := RedisPoolSize(cfg, cpuCores)
+	poolSize := common.ScaledByCPU(cpuCores, cfg.Redis.PoolSizePerCore, cfg.Redis.MinTotalPoolSize)
+	minIdle := common.ScaledByCPU(cpuCores, cfg.Redis.MinIdleConnsPerCore, cfg.Redis.MinTotalMinIdleConns)
+	if minIdle > poolSize {
+		minIdle = poolSize
+	}
+
 	return redisclient.Open(
 		ctx,
 		logger,
