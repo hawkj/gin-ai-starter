@@ -36,16 +36,17 @@ gin-ai-starter/
     ├── internal/
     │   ├── appctx/        # 请求级外依赖（DB、Redis、Config…）
     │   ├── bootstrap/
-    │   ├── config/
-    │   ├── handler/       # Gin 路由注册与薄 handler
+    │   ├── config/        # Load() 与 env 映射；`common_default.go` 集中**非环境变量**的默认常量（新增同类常量优先放此文件）
+    │   ├── handler/       # Gin 路由注册；`user_handler.go` 为注册/登录/会话等用户相关 HTTP 处理
     │   ├── i18n/
     │   ├── middleware/
-    │   └── model/         # 与 migrations 表一一对应的持久化模型（见下节）
+    │   ├── model/         # 与 migrations 表一一对应的持久化模型（见下节）
+    │   └── repository/    # 基于 model 的 SQL 访问（按表或聚合根分包，如 user.go）
     ├── pkg/
-    │   ├── authapi/       # 注册/登录等 HTTP 业务逻辑（可被其它入口复用；可按需再拆 repository/service）
     │   ├── email/         # 发信抽象（dev 日志模式等）
     │   ├── httputil/      # JSON 响应封装
-    │   └── jwtaccess/     # JWT 签发与校验（HS256）
+    │   ├── jwtaccess/     # JWT 签发与校验（HS256）
+    │   └── mq/            # 消息总线抽象（Publisher）；`mq/kafka/` 为 Kafka 实现
     ├── prompt/
     │   ├── templates/
     │   │   ├── chat/
@@ -60,7 +61,8 @@ gin-ai-starter/
 - `framework/` 作为 Go module 根目录，承载业务代码。
 - `cmd/server` 是服务启动入口。
 - `internal/` 按职责分包；**细化安全与接口约定以 `doc/framework-design-detail.md` 为准**。
-- `pkg/` 放可跨模块复用、**也可被本仓库外 import** 的库代码（`authapi` / `httputil` / `jwtaccess` 等）；仍依赖 `internal/appctx` 等时由 module 内包互相引用即可。
+- `internal/config/common_default.go`：**不写进 `.env` 的默认常量**（固定阈值、计时对齐用字符串等）统一放这里，避免散落在 handler / middleware；需要按环境可调时再改为 env 并迁入 `config.go` 的 `Load()`。
+- `pkg/` 放可跨模块复用、**也可被本仓库外 import** 的库代码（`email` / `httputil` / `jwtaccess` / `mq` 等）；用户注册/登录等 HTTP 处理放在 `internal/handler`（如 `user_handler.go`）。
 - `prompt` 是一级重要目录，独立于 `pkg`；`prompt/templates` 放模版文件，`prompt/embed.go` 使用 Go `embed` 在构建时打包模版。
 - `migrations/` 放数据库结构迁移脚本；**新增表或列时须同步更新 `internal/model` 下对应文件**。
 
@@ -75,7 +77,7 @@ gin-ai-starter/
 3. **`db` struct tag**：与 **PostgreSQL 列名**一致，使用 **snake_case**（与迁移脚本中列名一致），便于 `sqlx` `StructScan` / `Get`。
 4. **可空列**：使用 `database/sql` 的 `NullString`、`NullTime` 等；非空列用普通 `string`、`time.Time`、`int64` 等。
 5. **枚举 / 状态**：在 model 包内用 `const` 给出与 `COMMENT ON COLUMN` / 设计文档一致的常量（如 `UserStatusActive`）。
-6. **变更流程**：`migrations/*.sql` 变更 → 更新对应 `model/*.go` → 更新 `framework-design-detail.md` 如涉及行为；必要时再改 `repository` / `authapi`（若已拆分）。
+6. **变更流程**：`migrations/*.sql` 变更 → 更新对应 `model/*.go` → 更新 `framework-design-detail.md` 如涉及行为；必要时再改 `repository` / `handler` 中用户相关逻辑。
 
 当前已落库的表与模型文件：
 
@@ -87,9 +89,8 @@ gin-ai-starter/
 
 ## `repository` / `service`（可选分层）
 
-初版为尽快对齐设计与可运行 Demo，部分 SQL 写在 `pkg/authapi` 中。若项目变大，建议抽出：
+用户相关 SQL 经 `internal/repository` 访问；若项目变大，可再拆：
 
-- `internal/repository/*`：仅数据访问（SQL / 事务边界）。
 - `internal/service/*`：用例与领域规则，调用 repository。
 
-本文件中的目录树**不强制**已存在 `repository/`、`service/` 目录；引入时按上表扩展即可。
+本文件中的目录树**不强制**已存在 `service/` 目录；引入时按上表扩展即可。

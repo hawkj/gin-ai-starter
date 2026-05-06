@@ -92,7 +92,7 @@
 
 消息队列抽象策略：
 
-- 在 `internal/mq` 定义业务语义接口 `Publisher`
+- 在 `pkg/mq` 定义业务语义接口 `Publisher`
 - 在 `pkg/mq/kafka` 实现 Kafka 适配
 - 后续上阿里云 RocketMQ 时，新增 `pkg/mq/rocketmq` 适配，不改业务层调用
 

@@ -8,7 +8,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/brick/gin-ai-starter/framework/internal/config"
-	"github.com/brick/gin-ai-starter/framework/internal/mq"
+	"github.com/brick/gin-ai-starter/framework/pkg/mq"
 	redisclient "github.com/brick/gin-ai-starter/framework/pkg/cache/redis"
 	"github.com/brick/gin-ai-starter/framework/pkg/common"
 	"github.com/brick/gin-ai-starter/framework/pkg/db/postgres"

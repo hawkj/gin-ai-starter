@@ -6,7 +6,7 @@ import (
 
 	"github.com/segmentio/kafka-go"
 
-	"github.com/brick/gin-ai-starter/framework/internal/mq"
+	"github.com/brick/gin-ai-starter/framework/pkg/mq"
 )
 
 type Publisher struct {

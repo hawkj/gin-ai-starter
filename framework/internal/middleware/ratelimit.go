@@ -15,7 +15,6 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
-	"github.com/brick/gin-ai-starter/framework/pkg/authapi"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 )
 
@@ -53,14 +52,14 @@ func RateLimit(app *appctx.AppContext) gin.HandlerFunc {
 }
 
 func readBodyForRL(c *gin.Context, app *appctx.AppContext) []byte {
-	maxB := int64(authapi.MaxPendingBody() + 1)
+	maxB := int64(MaxJSONBodyBytes + 1)
 	body, err := io.ReadAll(io.LimitReader(c.Request.Body, maxB))
 	if err != nil {
 		i18n.JSONInternal(c, app.I18n, app.Config.I18n.DefaultLocale)
 		c.Abort()
 		return nil
 	}
-	if len(body) > authapi.MaxPendingBody() {
+	if len(body) > MaxJSONBodyBytes {
 		i18n.JSONError(c, app.I18n, app.Config.I18n.DefaultLocale, http.StatusBadRequest, i18n.CodeInvalidRequest, i18n.MsgInvalidRequest)
 		c.Abort()
 		return nil
@@ -80,13 +79,13 @@ func rateRegister(c *gin.Context, app *appctx.AppContext) []byte {
 	rl := app.Config.RateLimit
 	ip := c.ClientIP()
 	ctx := c.Request.Context()
-	if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("register", "ip", ip, rl.RegisterPerIPWindowSec), rl.RegisterPerIPWindowSec, rl.RegisterPerIPMax) {
+	if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("register", "ip", ip, rl.RegisterPerIPWindowSec), rl.RegisterPerIPWindowSec, rl.RegisterPerIPMax) {
 		reject429(c, app, rl.RegisterPerIPWindowSec)
 		return body
 	}
 	email := strings.ToLower(strings.TrimSpace(p.Email))
 	if email != "" {
-		if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("register", "email", email, rl.RegisterPerEmailWindowSec), rl.RegisterPerEmailWindowSec, rl.RegisterPerEmailMax) {
+		if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("register", "email", email, rl.RegisterPerEmailWindowSec), rl.RegisterPerEmailWindowSec, rl.RegisterPerEmailMax) {
 			reject429(c, app, rl.RegisterPerEmailWindowSec)
 			return body
 		}
@@ -106,13 +105,13 @@ func rateVerify(c *gin.Context, app *appctx.AppContext) []byte {
 	rl := app.Config.RateLimit
 	ip := c.ClientIP()
 	ctx := c.Request.Context()
-	if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("verify", "ip", ip, rl.VerifyPerIPWindowSec), rl.VerifyPerIPWindowSec, rl.VerifyPerIPMax) {
+	if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("verify", "ip", ip, rl.VerifyPerIPWindowSec), rl.VerifyPerIPWindowSec, rl.VerifyPerIPMax) {
 		reject429(c, app, rl.VerifyPerIPWindowSec)
 		return body
 	}
 	email := strings.ToLower(strings.TrimSpace(p.Email))
 	if email != "" {
-		if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("verify", "email", email, rl.VerifyPerEmailWindowSec), rl.VerifyPerEmailWindowSec, rl.VerifyPerEmailMax) {
+		if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("verify", "email", email, rl.VerifyPerEmailWindowSec), rl.VerifyPerEmailWindowSec, rl.VerifyPerEmailMax) {
 			reject429(c, app, rl.VerifyPerEmailWindowSec)
 			return body
 		}
@@ -132,13 +131,13 @@ func rateLogin(c *gin.Context, app *appctx.AppContext) []byte {
 	rl := app.Config.RateLimit
 	ip := c.ClientIP()
 	ctx := c.Request.Context()
-	if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("auth_login", "ip", ip, rl.AuthLoginPerIPWindowSec), rl.AuthLoginPerIPWindowSec, rl.AuthLoginPerIPMax) {
+	if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("auth_login", "ip", ip, rl.AuthLoginPerIPWindowSec), rl.AuthLoginPerIPWindowSec, rl.AuthLoginPerIPMax) {
 		reject429(c, app, rl.AuthLoginPerIPWindowSec)
 		return body
 	}
 	email := strings.ToLower(strings.TrimSpace(p.Email))
 	if email != "" {
-		if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("auth_login", "email", email, rl.AuthLoginPerEmailWindowSec), rl.AuthLoginPerEmailWindowSec, rl.AuthLoginPerEmailMax) {
+		if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("auth_login", "email", email, rl.AuthLoginPerEmailWindowSec), rl.AuthLoginPerEmailWindowSec, rl.AuthLoginPerEmailMax) {
 			reject429(c, app, rl.AuthLoginPerEmailWindowSec)
 			return body
 		}
@@ -158,12 +157,12 @@ func rateRefresh(c *gin.Context, app *appctx.AppContext) []byte {
 	rl := app.Config.RateLimit
 	ip := c.ClientIP()
 	ctx := c.Request.Context()
-	if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("auth_refresh", "ip", ip, rl.AuthRefreshPerIPWindowSec), rl.AuthRefreshPerIPWindowSec, rl.AuthRefreshPerIPMax) {
+	if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("auth_refresh", "ip", ip, rl.AuthRefreshPerIPWindowSec), rl.AuthRefreshPerIPWindowSec, rl.AuthRefreshPerIPMax) {
 		reject429(c, app, rl.AuthRefreshPerIPWindowSec)
 		return body
 	}
 	if sub := unsafeJWTSub(p.RefreshToken); sub != "" {
-		if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("auth_refresh", "sub", sub, rl.AuthRefreshPerSubWindowSec), rl.AuthRefreshPerSubWindowSec, rl.AuthRefreshPerSubMax) {
+		if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("auth_refresh", "sub", sub, rl.AuthRefreshPerSubWindowSec), rl.AuthRefreshPerSubWindowSec, rl.AuthRefreshPerSubMax) {
 			reject429(c, app, rl.AuthRefreshPerSubWindowSec)
 			return body
 		}
@@ -179,7 +178,7 @@ func rateLogout(c *gin.Context, app *appctx.AppContext) []byte {
 	rl := app.Config.RateLimit
 	ip := c.ClientIP()
 	ctx := c.Request.Context()
-	if !fixedWindowAllow(ctx, app.Redis, authapi.RateLimitKey("auth_logout", "ip", ip, rl.AuthLogoutPerIPWindowSec), rl.AuthLogoutPerIPWindowSec, rl.AuthLogoutPerIPMax) {
+	if !fixedWindowAllow(ctx, app.Redis, RateLimitKey("auth_logout", "ip", ip, rl.AuthLogoutPerIPWindowSec), rl.AuthLogoutPerIPWindowSec, rl.AuthLogoutPerIPMax) {
 		reject429(c, app, rl.AuthLogoutPerIPWindowSec)
 		return body
 	}

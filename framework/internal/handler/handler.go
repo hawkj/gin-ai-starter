@@ -6,9 +6,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
-	"github.com/brick/gin-ai-starter/framework/pkg/authapi"
-	"github.com/brick/gin-ai-starter/framework/pkg/httputil"
-	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 	"github.com/brick/gin-ai-starter/framework/internal/middleware"
 )
 
@@ -38,34 +35,4 @@ func (h *Handler) Health(c *gin.Context) {
 		"status": "ok",
 		"name":   h.app.Config.AppName,
 	})
-}
-
-func (h *Handler) Register(c *gin.Context) {
-	authapi.RegisterPost(c, h.app)
-}
-
-func (h *Handler) Verify(c *gin.Context) {
-	authapi.VerifyPost(c, h.app)
-}
-
-func (h *Handler) Login(c *gin.Context) {
-	authapi.LoginPost(c, h.app)
-}
-
-func (h *Handler) Refresh(c *gin.Context) {
-	authapi.RefreshPost(c, h.app)
-}
-
-func (h *Handler) Logout(c *gin.Context) {
-	authapi.LogoutPost(c, h.app)
-}
-
-func (h *Handler) Me(c *gin.Context) {
-	sub, ok := middleware.SubjectFromGin(c)
-	if !ok {
-		i18n.JSONError(c, h.app.I18n, h.app.Config.I18n.DefaultLocale, http.StatusUnauthorized, i18n.CodeUnauthenticated, i18n.MsgUnauthenticated)
-		return
-	}
-
-	httputil.JSONOK(c, gin.H{"sub": sub})
 }

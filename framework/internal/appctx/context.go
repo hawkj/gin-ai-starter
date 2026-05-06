@@ -10,7 +10,8 @@ import (
 	"github.com/brick/gin-ai-starter/framework/internal/config"
 	"github.com/brick/gin-ai-starter/framework/pkg/email"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
-	"github.com/brick/gin-ai-starter/framework/internal/mq"
+	"github.com/brick/gin-ai-starter/framework/internal/repository"
+	"github.com/brick/gin-ai-starter/framework/pkg/mq"
 )
 
 type AppContext struct {
@@ -19,6 +20,7 @@ type AppContext struct {
 	CPUCores int
 	Logger   *slog.Logger
 	DB       *sqlx.DB
+	Users    *repository.UserRepository
 	Redis    *redis.Client
 	Kafka    mq.Publisher
 	Mail     email.Sender

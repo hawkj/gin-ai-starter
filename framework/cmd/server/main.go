@@ -16,6 +16,7 @@ import (
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
 	"github.com/brick/gin-ai-starter/framework/internal/bootstrap"
 	"github.com/brick/gin-ai-starter/framework/internal/config"
+	"github.com/brick/gin-ai-starter/framework/internal/repository"
 	"github.com/brick/gin-ai-starter/framework/pkg/email"
 	"github.com/brick/gin-ai-starter/framework/internal/handler"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
@@ -85,6 +86,7 @@ func main() {
 		CPUCores: cpuCores,
 		Logger:   logger,
 		DB:       db,
+		Users:    repository.NewUserRepository(db),
 		Redis:    redisClient,
 		Kafka:    kafkaPublisher,
 		Mail:     mail,

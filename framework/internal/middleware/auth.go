@@ -11,6 +11,7 @@ import (
 
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
+	"github.com/brick/gin-ai-starter/framework/internal/model"
 	"github.com/brick/gin-ai-starter/framework/pkg/jwtaccess"
 )
 
@@ -76,12 +77,7 @@ func BearerAuth(app *appctx.AppContext) gin.HandlerFunc {
 			return
 		}
 
-		var row struct {
-			TV     int64 `db:"token_version"`
-			Status int   `db:"status"`
-		}
-		err = app.DB.GetContext(c.Request.Context(), &row,
-			`SELECT token_version, status FROM users WHERE uuid = $1::uuid`, claims.Subject)
+		row, err := app.Users.GetAccessStateByUUID(c.Request.Context(), claims.Subject)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				i18n.JSONError(c, app.I18n, app.Config.I18n.DefaultLocale, http.StatusUnauthorized, i18n.CodeInvalidToken, i18n.MsgInvalidToken)
@@ -91,12 +87,12 @@ func BearerAuth(app *appctx.AppContext) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		if row.Status != 1 {
+		if row.Status != model.UserStatusActive {
 			i18n.JSONError(c, app.I18n, app.Config.I18n.DefaultLocale, http.StatusForbidden, i18n.CodeAccountDisabled, i18n.MsgAccountDisabled)
 			c.Abort()
 			return
 		}
-		if row.TV != claims.TV {
+		if row.TokenVersion != claims.TV {
 			i18n.JSONError(c, app.I18n, app.Config.I18n.DefaultLocale, http.StatusUnauthorized, i18n.CodeSessionRevoked, i18n.MsgSessionRevoked)
 			c.Abort()
 			return
