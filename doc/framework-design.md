@@ -37,13 +37,13 @@ gin-ai-starter/
     │   ├── appctx/        # 请求级外依赖（DB、Redis、Config…）
     │   ├── bootstrap/
     │   ├── config/
-    │   ├── email/
     │   ├── handler/       # Gin 路由注册与薄 handler
     │   ├── i18n/
     │   ├── middleware/
     │   └── model/         # 与 migrations 表一一对应的持久化模型（见下节）
     ├── pkg/
     │   ├── authapi/       # 注册/登录等 HTTP 业务逻辑（可被其它入口复用；可按需再拆 repository/service）
+    │   ├── email/         # 发信抽象（dev 日志模式等）
     │   ├── httputil/      # JSON 响应封装
     │   └── jwtaccess/     # JWT 签发与校验（HS256）
     ├── prompt/

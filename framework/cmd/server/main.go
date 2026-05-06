@@ -16,7 +16,7 @@ import (
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
 	"github.com/brick/gin-ai-starter/framework/internal/bootstrap"
 	"github.com/brick/gin-ai-starter/framework/internal/config"
-	"github.com/brick/gin-ai-starter/framework/internal/email"
+	"github.com/brick/gin-ai-starter/framework/pkg/email"
 	"github.com/brick/gin-ai-starter/framework/internal/handler"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 	"github.com/brick/gin-ai-starter/framework/internal/middleware"

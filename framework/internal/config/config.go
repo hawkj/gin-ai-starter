@@ -53,7 +53,7 @@ type Config struct {
 	I18n         I18nConfig
 }
 
-// MailLogOnly is true in dev: outbound email should be logged only, not sent (see internal/email).
+// MailLogOnly is true in dev: outbound email should be logged only, not sent (see pkg/email).
 func (c Config) MailLogOnly() bool {
 	return c.Env == EnvDev
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
-	mailpkg "github.com/brick/gin-ai-starter/framework/internal/email"
+	mailpkg "github.com/brick/gin-ai-starter/framework/pkg/email"
 	"github.com/brick/gin-ai-starter/framework/pkg/httputil"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 )

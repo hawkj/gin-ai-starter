@@ -8,7 +8,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/brick/gin-ai-starter/framework/internal/config"
-	"github.com/brick/gin-ai-starter/framework/internal/email"
+	"github.com/brick/gin-ai-starter/framework/pkg/email"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 	"github.com/brick/gin-ai-starter/framework/internal/mq"
 )
