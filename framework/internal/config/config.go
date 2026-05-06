@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -46,6 +47,8 @@ type Config struct {
 	Kafka        KafkaConfig
 	RateLimit    RateLimitConfig
 	Registration RegistrationConfig
+	JWT          JWTConfig
+	BcryptCost   int
 	I18n         I18nConfig
 }
 
@@ -66,15 +69,21 @@ func Load() (Config, error) {
 	if err != nil {
 		l.errs = append(l.errs, fmt.Errorf("env APP_ENV: %w", err))
 	}
+	trustedProxies, trustedErr := parseTrustedProxyCIDRs()
+	if trustedErr != nil {
+		l.errs = append(l.errs, trustedErr)
+	}
+
 	cfg := Config{
 		AppName: l.str("APP_NAME"),
 		Env:     env,
 		Port:    l.str("APP_PORT"),
 		HTTP: HTTPConfig{
-			ReadHeaderTimeout: l.duration("HTTP_READ_HEADER_TIMEOUT"),
-			ReadTimeout:       l.duration("HTTP_READ_TIMEOUT"),
-			WriteTimeout:      l.duration("HTTP_WRITE_TIMEOUT"),
-			IdleTimeout:       l.duration("HTTP_IDLE_TIMEOUT"),
+			ReadHeaderTimeout:   l.duration("HTTP_READ_HEADER_TIMEOUT"),
+			ReadTimeout:         l.duration("HTTP_READ_TIMEOUT"),
+			WriteTimeout:        l.duration("HTTP_WRITE_TIMEOUT"),
+			IdleTimeout:         l.duration("HTTP_IDLE_TIMEOUT"),
+			TrustedProxyCIDRs:   trustedProxies,
 		},
 		PG: PGConfig{
 			Host:                 l.str("PG_HOST"),
@@ -115,12 +124,29 @@ func Load() (Config, error) {
 			ResendPerIPMax:               l.intMin("RL_RESEND_PER_IP_MAX", 1),
 			RegisterTicketPerIPWindowSec: l.intMin("RL_REGISTER_TICKET_PER_IP_WINDOW_SEC", 1),
 			RegisterTicketPerIPMax:       l.intMin("RL_REGISTER_TICKET_PER_IP_MAX", 1),
+			AuthLoginPerIPWindowSec:      l.intMin("RL_AUTH_LOGIN_PER_IP_WINDOW_SEC", 1),
+			AuthLoginPerIPMax:            l.intMin("RL_AUTH_LOGIN_PER_IP_MAX", 1),
+			AuthLoginPerEmailWindowSec:   l.intMin("RL_AUTH_LOGIN_PER_EMAIL_WINDOW_SEC", 1),
+			AuthLoginPerEmailMax:         l.intMin("RL_AUTH_LOGIN_PER_EMAIL_MAX", 1),
+			AuthRefreshPerIPWindowSec:    l.intMin("RL_AUTH_REFRESH_PER_IP_WINDOW_SEC", 1),
+			AuthRefreshPerIPMax:          l.intMin("RL_AUTH_REFRESH_PER_IP_MAX", 1),
+			AuthRefreshPerSubWindowSec:   l.intMin("RL_AUTH_REFRESH_PER_SUB_WINDOW_SEC", 1),
+			AuthRefreshPerSubMax:         l.intMin("RL_AUTH_REFRESH_PER_SUB_MAX", 1),
+			AuthLogoutPerIPWindowSec:     l.intMin("RL_AUTH_LOGOUT_PER_IP_WINDOW_SEC", 1),
+			AuthLogoutPerIPMax:           l.intMin("RL_AUTH_LOGOUT_PER_IP_MAX", 1),
 		},
 		Registration: RegistrationConfig{
 			PendingVerificationTTLSec: l.intRange("REGISTRATION_PENDING_VERIFICATION_TTL_SEC", 30, 7*24*3600),
 			PendingRedisKeyPrefix:     normalizeRedisKeyPrefix(l.str("REGISTRATION_PENDING_REDIS_KEY_PREFIX")),
+			OTPPepper:                 l.str("REGISTRATION_OTP_PEPPER"),
 		},
-		I18n: I18nConfig{},
+		JWT: JWTConfig{
+			Secret:        l.str("JWT_SECRET"),
+			AccessTTLSec:  l.intMin("JWT_ACCESS_TTL_SEC", 1),
+			RefreshTTLSec: l.intMin("JWT_REFRESH_TTL_SEC", 1),
+		},
+		BcryptCost: l.intRange("BCRYPT_COST", 4, 31),
+		I18n:       I18nConfig{},
 	}
 
 	locRaw := l.str("DEFAULT_LOCALE")
@@ -133,7 +159,49 @@ func Load() (Config, error) {
 		}
 	}
 
+	if len([]byte(cfg.JWT.Secret)) < 32 {
+		l.errs = append(l.errs, fmt.Errorf("env JWT_SECRET must be at least 32 bytes"))
+	}
+	if len([]byte(cfg.Registration.OTPPepper)) < 32 {
+		l.errs = append(l.errs, fmt.Errorf("env REGISTRATION_OTP_PEPPER must be at least 32 bytes"))
+	}
+
 	return cfg, l.joinedError()
+}
+
+// parseTrustedProxyCIDRs reads HTTP_TRUSTED_PROXY_CIDRS (optional). Missing env means trust no proxy CIDRs (nil).
+// Empty value or only commas means nil. Entries may be CIDRs or bare IPs (normalized to /32 or /128).
+func parseTrustedProxyCIDRs() ([]string, error) {
+	raw, ok := os.LookupEnv("HTTP_TRUSTED_PROXY_CIDRS")
+	if !ok {
+		return nil, nil
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if _, _, err := net.ParseCIDR(p); err == nil {
+			out = append(out, p)
+			continue
+		}
+		if ip := net.ParseIP(p); ip != nil {
+			if ip4 := ip.To4(); ip4 != nil {
+				out = append(out, fmt.Sprintf("%s/32", ip4.String()))
+			} else {
+				out = append(out, fmt.Sprintf("%s/128", ip.String()))
+			}
+			continue
+		}
+		return nil, fmt.Errorf("HTTP_TRUSTED_PROXY_CIDRS: invalid entry %q", p)
+	}
+	return out, nil
 }
 
 type loader struct {
@@ -261,10 +329,11 @@ func normalizeRequiredLocale(v string) (string, error) {
 }
 
 type HTTPConfig struct {
-	ReadHeaderTimeout time.Duration
-	ReadTimeout       time.Duration
-	WriteTimeout      time.Duration
-	IdleTimeout       time.Duration
+	ReadHeaderTimeout   time.Duration
+	ReadTimeout         time.Duration
+	WriteTimeout        time.Duration
+	IdleTimeout         time.Duration
+	TrustedProxyCIDRs []string // nil = trust none (Gin SetTrustedProxies(nil))
 }
 
 type PGConfig struct {
@@ -310,6 +379,23 @@ type RateLimitConfig struct {
 	ResendPerIPMax               int
 	RegisterTicketPerIPWindowSec int
 	RegisterTicketPerIPMax       int
+	AuthLoginPerIPWindowSec      int
+	AuthLoginPerIPMax            int
+	AuthLoginPerEmailWindowSec   int
+	AuthLoginPerEmailMax         int
+	AuthRefreshPerIPWindowSec    int
+	AuthRefreshPerIPMax          int
+	AuthRefreshPerSubWindowSec   int
+	AuthRefreshPerSubMax         int
+	AuthLogoutPerIPWindowSec     int
+	AuthLogoutPerIPMax           int
+}
+
+// JWTConfig holds HS256 signing secret and token TTLs in seconds (doc §11.9.8, §11.9.11).
+type JWTConfig struct {
+	Secret        string
+	AccessTTLSec  int
+	RefreshTTLSec int
 }
 
 // I18nConfig controls API error message language fallback (see .env.example DEFAULT_LOCALE).
@@ -321,4 +407,5 @@ type I18nConfig struct {
 type RegistrationConfig struct {
 	PendingVerificationTTLSec int
 	PendingRedisKeyPrefix     string
+	OTPPepper                 string
 }

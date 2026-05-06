@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -21,13 +22,38 @@ import (
 	"github.com/brick/gin-ai-starter/framework/internal/middleware"
 )
 
+// logPanicAndExit records a panic (value + stack) then exits non-zero.
+//
+// recover only stops the panic in this goroutine; it does not fix partial startup
+// or bring the HTTP listener back. Omitting Exit can leave the process “running”
+// with exit code 0 (main) or with no server (ListenAndServe goroutine)—bad for ops.
+// Exiting lets systemd/K8s replace the instance. If logger is nil, slog.Default is used.
+func logPanicAndExit(logger *slog.Logger, where string, recovered any) {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	logger.Error("panic recovered",
+		"where", where,
+		"panic", recovered,
+		"stack", string(debug.Stack()),
+	)
+	os.Exit(2)
+}
+
 func main() {
+	var logger *slog.Logger
+	defer func() {
+		if r := recover(); r != nil {
+			logPanicAndExit(logger, "main", r)
+		}
+	}()
+
 	cfg, err := config.Load()
 	if err != nil {
 		slog.Error("config load failed", "error", err)
 		os.Exit(1)
 	}
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
 	baseCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -67,7 +93,11 @@ func main() {
 	defer app.Close()
 
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery(), middleware.LocaleMiddleware(cfg.I18n.DefaultLocale), middleware.UIDMiddleware())
+	if err := r.SetTrustedProxies(cfg.HTTP.TrustedProxyCIDRs); err != nil {
+		logger.Error("SetTrustedProxies failed", "error", err)
+		os.Exit(1)
+	}
+	r.Use(gin.Logger(), gin.Recovery(), middleware.LocaleMiddleware(cfg.I18n.DefaultLocale))
 	handler.New(app).RegisterRoutes(r)
 
 	srv := &http.Server{
@@ -81,6 +111,11 @@ func main() {
 
 	logger.Info("HTTP server starting", "addr", srv.Addr)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				logPanicAndExit(logger, "http.ListenAndServe", r)
+			}
+		}()
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Error("HTTP server failed", "error", err)
 			os.Exit(1)

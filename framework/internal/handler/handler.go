@@ -21,7 +21,9 @@ func New(app *appctx.AppContext) *Handler {
 
 func (h *Handler) RegisterRoutes(r *gin.Engine) {
 	r.GET("/health", h.Health)
-	r.GET("/me", h.Me)
+	v1 := r.Group("/api/v1")
+	v1.Use(middleware.BearerAuth(h.app))
+	v1.GET("/me", h.Me)
 }
 
 func (h *Handler) Health(c *gin.Context) {
@@ -32,11 +34,11 @@ func (h *Handler) Health(c *gin.Context) {
 }
 
 func (h *Handler) Me(c *gin.Context) {
-	uid, ok := middleware.UIDFromGin(c)
+	sub, ok := middleware.SubjectFromGin(c)
 	if !ok {
-		i18n.JSONError(c, h.app.I18n, h.app.Config.I18n.DefaultLocale, http.StatusUnauthorized, i18n.CodeMissingUID, i18n.MsgMissingUID)
+		i18n.JSONError(c, h.app.I18n, h.app.Config.I18n.DefaultLocale, http.StatusUnauthorized, i18n.CodeUnauthenticated, i18n.MsgUnauthenticated)
 		return
 	}
 
-	httputil.JSONOK(c, gin.H{"uid": uid})
+	httputil.JSONOK(c, gin.H{"sub": sub})
 }

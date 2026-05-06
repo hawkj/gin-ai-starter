@@ -432,8 +432,8 @@ flowchart TD
 ### 11.9.20 匿名路由与身份头（第一版已定）
 
 - **不须携带 access JWT 的路由（白名单）**：**`GET /health`**、**`POST /api/v1/register`**、**`POST /api/v1/register/verify`**、**`POST /api/v1/auth/login`**、**`POST /api/v1/auth/refresh`**、**`POST /api/v1/auth/logout`**。鉴权中间件须将上述路径列入**白名单**，不得要求 **`Authorization: Bearer`**。
-- **`GET /api/v1/me`**：**不在**白名单；**必须**携带合法 **access JWT**（**11.9.22**）。与当前仓库若仍存在 **`GET /me`** 的过渡实现，须在引入 **Bearer** 鉴权中间件的同一变更中**迁移为** **`GET /api/v1/me`** 并**停止**依赖 **`X-User-ID`** 作为身份源。
-- **`X-User-ID`**（见 `UIDMiddleware`）：**不得**作为任何 **`/api/v1/**`** 或 **`auth/*`** 的**信任身份来源**；首版对齐 **A** 后，**受保护路由仅认 Bearer access**；该头若保留于进程内，仅作遗留兼容且**不得**参与鉴权决策，直至代码删除。
+- **`GET /api/v1/me`**：**不在**白名单；**必须**携带合法 **access JWT**（**11.9.22**）。本仓库路由为 **`GET /api/v1/me`**，由 Bearer 中间件注入身份上下文（**不再**提供 **`GET /me`** / **`X-User-ID`** 鉴权路径）。
+- **`X-User-ID`**：**不得**作为任何 **`/api/v1/**`** 或 **`auth/*`** 的**信任身份来源**；**受保护路由仅认 Bearer access**（本仓库已移除基于该头的过渡中间件）。
 
 ### 11.9.21 `invalid_token` 使用边界（第一版已定）
 
