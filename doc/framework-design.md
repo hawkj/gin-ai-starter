@@ -21,9 +21,12 @@ Gin AI Starter 是一个面向 AI Coding 的 Gin API 启动模板。
 ```text
 gin-ai-starter/
 ├── doc/
-│   └── framework-design.md
+│   ├── framework-design.md          # 本文件：高层结构与约定
+│   └── framework-design-detail.md   # 安全/API/配置等细化设计
 ├── infra/
-│   └── docker-compose.yml
+│   ├── docker-compose.yml           # 本地 Postgres / Redis / Kafka
+│   └── deploy/
+│       └── rundev.sh                # 仅启动本机 Go API（依赖需已就绪）
 └── framework/
     ├── go.mod
     ├── go.sum
@@ -31,12 +34,17 @@ gin-ai-starter/
     │   └── server/
     │       └── main.go
     ├── internal/
+    │   ├── appctx/        # 请求级外依赖（DB、Redis、Config…）
+    │   ├── authapi/       # 注册/登录等 HTTP 业务（可按需再拆 repository/service）
+    │   ├── bootstrap/
     │   ├── config/
-    │   ├── handler/
+    │   ├── email/
+    │   ├── handler/       # Gin 路由注册与薄 handler
+    │   ├── httputil/
+    │   ├── i18n/
+    │   ├── jwtaccess/
     │   ├── middleware/
-    │   ├── model/
-    │   ├── repository/
-    │   └── service/
+    │   └── model/         # 与 migrations 表一一对应的持久化模型（见下节）
     ├── pkg/
     ├── prompt/
     │   ├── templates/
@@ -48,10 +56,40 @@ gin-ai-starter/
 
 说明：
 
-- `infra/` 放本地开发依赖（PostgreSQL、Redis）的 Compose 配置
-- `framework/` 作为 Go module 根目录，承载业务代码
-- `cmd/server` 是服务启动入口
-- `internal` 按 config/handler/service/repository 等职责分层
-- `pkg` 先保留为空目录，后续按复用能力再逐步引入内容
-- `prompt` 是一级重要目录，独立于 `pkg`；`prompt/templates` 放模版文件，`prompt/embed.go` 使用 Go `embed` 在构建时打包模版
-- `migrations` 放数据库结构迁移脚本
+- `infra/` 放本地开发依赖（PostgreSQL、Redis、Kafka）的 Compose 配置。
+- `framework/` 作为 Go module 根目录，承载业务代码。
+- `cmd/server` 是服务启动入口。
+- `internal/` 按职责分包；**细化安全与接口约定以 `doc/framework-design-detail.md` 为准**。
+- `pkg/` 放可跨模块复用的库代码（与 `internal` 相对）。
+- `prompt` 是一级重要目录，独立于 `pkg`；`prompt/templates` 放模版文件，`prompt/embed.go` 使用 Go `embed` 在构建时打包模版。
+- `migrations/` 放数据库结构迁移脚本；**新增表或列时须同步更新 `internal/model` 下对应文件**。
+
+## `internal/model` 约定（表 → Go 类型）
+
+目标：**PostgreSQL 里每一张业务表，在 `framework/internal/model` 下都有对应的 Go 结构体**，便于 `sqlx` / `pgx` 扫描、文档化字段与迁移对齐。
+
+约定细则：
+
+1. **文件命名**：一张表一个文件；表名 `users` → `user.go`（单数），包名统一 `model`。
+2. **类型命名**：表 `users` → 导出类型 `User`；若将来有 `user_sessions` 等多词表名，可用 `UserSession` 等可读形式，文件名仍建议 `user_session.go`。
+3. **`db` struct tag**：与 **PostgreSQL 列名**一致，使用 **snake_case**（与迁移脚本中列名一致），便于 `sqlx` `StructScan` / `Get`。
+4. **可空列**：使用 `database/sql` 的 `NullString`、`NullTime` 等；非空列用普通 `string`、`time.Time`、`int64` 等。
+5. **枚举 / 状态**：在 model 包内用 `const` 给出与 `COMMENT ON COLUMN` / 设计文档一致的常量（如 `UserStatusActive`）。
+6. **变更流程**：`migrations/*.sql` 变更 → 更新对应 `model/*.go` → 更新 `framework-design-detail.md` 如涉及行为；必要时再改 `repository` / `authapi`（若已拆分）。
+
+当前已落库的表与模型文件：
+
+| 迁移 | 表 | Model |
+|------|----|--------|
+| `0001_create_users` + `0002_users_token_version` | `users` | `internal/model/user.go` → `User` |
+
+后续每新增一张表，应同时增加 `migrations/00xx_*.sql` 与 `internal/model/<表>.go`。
+
+## `repository` / `service`（可选分层）
+
+初版为尽快对齐设计与可运行 Demo，部分 SQL 写在 `internal/authapi` 中。若项目变大，建议抽出：
+
+- `internal/repository/*`：仅数据访问（SQL / 事务边界）。
+- `internal/service/*`：用例与领域规则，调用 repository。
+
+本文件中的目录树**不强制**已存在 `repository/`、`service/` 目录；引入时按上表扩展即可。
