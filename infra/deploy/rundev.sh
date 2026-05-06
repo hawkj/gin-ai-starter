@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Start local dev dependencies (Postgres, Redis, Kafka) via Docker Compose.
+# Run the API locally (foreground). Expects Postgres/Redis/Kafka already up (e.g. docker compose).
 # Run from repository root: ./infra/deploy/rundev.sh
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "$ROOT"
+cd "$ROOT/framework"
 
-exec docker compose -f infra/docker-compose.yml up -d
+exec go run ./cmd/server
