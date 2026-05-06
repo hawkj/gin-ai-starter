@@ -35,17 +35,17 @@ gin-ai-starter/
     │       └── main.go
     ├── internal/
     │   ├── appctx/        # 请求级外依赖（DB、Redis、Config…）
-    │   ├── authapi/       # 注册/登录等 HTTP 业务（可按需再拆 repository/service）
     │   ├── bootstrap/
     │   ├── config/
     │   ├── email/
     │   ├── handler/       # Gin 路由注册与薄 handler
-    │   ├── httputil/
     │   ├── i18n/
-    │   ├── jwtaccess/
     │   ├── middleware/
     │   └── model/         # 与 migrations 表一一对应的持久化模型（见下节）
     ├── pkg/
+    │   ├── authapi/       # 注册/登录等 HTTP 业务逻辑（可被其它入口复用；可按需再拆 repository/service）
+    │   ├── httputil/      # JSON 响应封装
+    │   └── jwtaccess/     # JWT 签发与校验（HS256）
     ├── prompt/
     │   ├── templates/
     │   │   ├── chat/
@@ -60,7 +60,7 @@ gin-ai-starter/
 - `framework/` 作为 Go module 根目录，承载业务代码。
 - `cmd/server` 是服务启动入口。
 - `internal/` 按职责分包；**细化安全与接口约定以 `doc/framework-design-detail.md` 为准**。
-- `pkg/` 放可跨模块复用的库代码（与 `internal` 相对）。
+- `pkg/` 放可跨模块复用、**也可被本仓库外 import** 的库代码（`authapi` / `httputil` / `jwtaccess` 等）；仍依赖 `internal/appctx` 等时由 module 内包互相引用即可。
 - `prompt` 是一级重要目录，独立于 `pkg`；`prompt/templates` 放模版文件，`prompt/embed.go` 使用 Go `embed` 在构建时打包模版。
 - `migrations/` 放数据库结构迁移脚本；**新增表或列时须同步更新 `internal/model` 下对应文件**。
 
@@ -87,7 +87,7 @@ gin-ai-starter/
 
 ## `repository` / `service`（可选分层）
 
-初版为尽快对齐设计与可运行 Demo，部分 SQL 写在 `internal/authapi` 中。若项目变大，建议抽出：
+初版为尽快对齐设计与可运行 Demo，部分 SQL 写在 `pkg/authapi` 中。若项目变大，建议抽出：
 
 - `internal/repository/*`：仅数据访问（SQL / 事务边界）。
 - `internal/service/*`：用例与领域规则，调用 repository。

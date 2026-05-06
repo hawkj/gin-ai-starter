@@ -475,7 +475,7 @@ flowchart TD
 - **中间件**：`LocaleMiddleware` 在每个请求上解析语言并写入 `gin.Context`（键见 `internal/i18n.ContextLocaleKey`），须在业务 handler 之前注册（见 `cmd/server/main.go`）。
 - **文案载体**：`internal/i18n/locales/en.json` 与 `zh.json` 扁平 **key → 字符串**；启动时 `i18n.Load()` 嵌入加载，放入 **`AppContext.I18n`**。新增错误时：**同时**补中英文 key；**禁止**在 handler 里硬编码对用户可见的长句（开发日志仍可用英文技术描述）。
 - **JSON 形状（错误）**：`{"error":{"code":"<机器码>","message":"<本地化文案>"}}`。`code` 保持稳定（如 `missing_uid`）；`message` 来自 Bundle。**防枚举等业务**若需弱化文案，仍须遵守第 **11.1** 节，不得因 i18n 在语言之间产生可区分指纹（各语言应语义等价且同结构）。
-- **JSON 形状（成功）**：`{"data":{...}}`；由 **`internal/httputil.JSONOK` / `JSONData`** 写出，与错误体并列便于客户端统一解析。
+- **JSON 形状（成功）**：`{"data":{...}}`；由 **`pkg/httputil.JSONOK` / `JSONData`** 写出，与错误体并列便于客户端统一解析。
 - **辅助函数**：`internal/i18n` 提供 **`JSONError`**、稳定 **`Code*`** / **`Msg*`** 常量；handler 只传 code 与 message key。
 
 ## 13. Panic / Recover 分层约定

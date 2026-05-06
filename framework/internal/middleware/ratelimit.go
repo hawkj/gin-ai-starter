@@ -15,7 +15,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
-	"github.com/brick/gin-ai-starter/framework/internal/authapi"
+	"github.com/brick/gin-ai-starter/framework/pkg/authapi"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 )
 

@@ -12,9 +12,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
-	"github.com/brick/gin-ai-starter/framework/internal/httputil"
+	"github.com/brick/gin-ai-starter/framework/pkg/httputil"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
-	"github.com/brick/gin-ai-starter/framework/internal/jwtaccess"
+	"github.com/brick/gin-ai-starter/framework/pkg/jwtaccess"
 )
 
 type loginRow struct {

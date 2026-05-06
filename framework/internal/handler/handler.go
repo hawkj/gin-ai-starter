@@ -6,8 +6,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/brick/gin-ai-starter/framework/internal/appctx"
-	"github.com/brick/gin-ai-starter/framework/internal/authapi"
-	"github.com/brick/gin-ai-starter/framework/internal/httputil"
+	"github.com/brick/gin-ai-starter/framework/pkg/authapi"
+	"github.com/brick/gin-ai-starter/framework/pkg/httputil"
 	"github.com/brick/gin-ai-starter/framework/internal/i18n"
 	"github.com/brick/gin-ai-starter/framework/internal/middleware"
 )
