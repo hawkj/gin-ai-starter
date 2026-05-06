@@ -2,11 +2,11 @@
 # Local dev: Docker stack + DB migrations + optional framework/.env bootstrap.
 #
 # Usage (from repository root):
-#   ./infra/deploy/rundev           # up stack, wait for Postgres, run migrations, ensure framework/.env
-#   ./infra/deploy/rundev up        # same as default
-#   ./infra/deploy/rundev migrate   # only apply SQL migrations (Postgres must be up)
-#   ./infra/deploy/rundev server    # run API (foreground); expects stack + .env already
-#   ./infra/deploy/rundev down      # docker compose down
+#   ./infra/deploy/rundev.sh           # up stack, wait for Postgres, run migrations, ensure framework/.env
+#   ./infra/deploy/rundev.sh up        # same as default
+#   ./infra/deploy/rundev.sh migrate   # only apply SQL migrations (Postgres must be up)
+#   ./infra/deploy/rundev.sh server    # run API (foreground); expects stack + .env already
+#   ./infra/deploy/rundev.sh down      # docker compose down
 #
 # Requires: Docker Desktop / docker compose, Go toolchain for `server`.
 
