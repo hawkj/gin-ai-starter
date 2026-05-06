@@ -9,12 +9,32 @@ import (
 
 // Stable API error codes (machine-readable). Pair each with a message key in locale JSON.
 const (
-	CodeMissingUID = "missing_uid"
+	CodeMissingUID         = "missing_uid"
+	CodeRateLimited        = "rate_limited"
+	CodeInvalidPassword    = "invalid_password"
+	CodeInvalidEmail       = "invalid_email"
+	CodeVerificationFailed = "verification_failed"
+	CodeSessionRevoked     = "session_revoked"
+	CodeInvalidCredentials = "invalid_credentials"
+	CodeAccountDisabled    = "account_disabled"
+	CodeInvalidToken       = "invalid_token"
+	CodeInvalidRequest     = "invalid_request"
+	CodeUnauthenticated    = "unauthenticated"
 )
 
 const (
-	MsgMissingUID = "error.missing_uid"
-	MsgInternal   = "error.internal"
+	MsgMissingUID         = "error.missing_uid"
+	MsgInternal           = "error.internal"
+	MsgRateLimited        = "error.rate_limited"
+	MsgInvalidPassword    = "error.invalid_password"
+	MsgInvalidEmail       = "error.invalid_email"
+	MsgVerificationFailed = "error.verification_failed"
+	MsgSessionRevoked     = "error.session_revoked"
+	MsgInvalidCredentials = "error.invalid_credentials"
+	MsgAccountDisabled    = "error.account_disabled"
+	MsgInvalidToken       = "error.invalid_token"
+	MsgInvalidRequest     = "error.invalid_request"
+	MsgUnauthenticated    = "error.unauthenticated"
 )
 
 // LocaleFromGin returns the locale stored by LocaleMiddleware, or fallback.

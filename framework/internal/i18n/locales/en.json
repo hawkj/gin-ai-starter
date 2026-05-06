@@ -1,4 +1,14 @@
 {
   "error.missing_uid": "User identity is required.",
-  "error.internal": "An internal error occurred."
+  "error.internal": "An internal error occurred.",
+  "error.rate_limited": "Too many requests. Please try again later.",
+  "error.invalid_password": "Password does not meet the requirements.",
+  "error.invalid_email": "Invalid email address.",
+  "error.verification_failed": "Verification failed. Please check the code and try again.",
+  "error.session_revoked": "Your session is no longer valid. Please sign in again.",
+  "error.invalid_credentials": "Invalid email or password.",
+  "error.account_disabled": "This account has been disabled.",
+  "error.invalid_token": "Invalid or expired token.",
+  "error.invalid_request": "Invalid request.",
+  "error.unauthenticated": "Authentication required."
 }

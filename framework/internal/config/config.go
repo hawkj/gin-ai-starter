@@ -138,6 +138,10 @@ func Load() (Config, error) {
 			RegisterPerIPMax:             l.intMin("RL_REGISTER_PER_IP_MAX", 1),
 			RegisterPerEmailWindowSec:    l.intMin("RL_REGISTER_PER_EMAIL_WINDOW_SEC", 1),
 			RegisterPerEmailMax:          l.intMin("RL_REGISTER_PER_EMAIL_MAX", 1),
+			VerifyPerIPWindowSec:         l.intMin("RL_VERIFY_PER_IP_WINDOW_SEC", 1),
+			VerifyPerIPMax:               l.intMin("RL_VERIFY_PER_IP_MAX", 1),
+			VerifyPerEmailWindowSec:      l.intMin("RL_VERIFY_PER_EMAIL_WINDOW_SEC", 1),
+			VerifyPerEmailMax:            l.intMin("RL_VERIFY_PER_EMAIL_MAX", 1),
 			ResendCooldownSec:            l.intMin("RL_RESEND_VERIFICATION_COOLDOWN_SEC", 1),
 			ResendMaxPerEmailPerDay:      l.intMin("RL_RESEND_VERIFICATION_MAX_PER_EMAIL_PER_DAY", 1),
 			ResendPerIPWindowSec:         l.intMin("RL_RESEND_PER_IP_WINDOW_SEC", 1),
@@ -393,6 +397,10 @@ type RateLimitConfig struct {
 	RegisterPerIPMax             int
 	RegisterPerEmailWindowSec    int
 	RegisterPerEmailMax          int
+	VerifyPerIPWindowSec         int
+	VerifyPerIPMax               int
+	VerifyPerEmailWindowSec      int
+	VerifyPerEmailMax            int
 	ResendCooldownSec            int
 	ResendMaxPerEmailPerDay      int
 	ResendPerIPWindowSec         int

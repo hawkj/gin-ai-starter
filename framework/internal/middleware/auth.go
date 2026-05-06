@@ -76,9 +76,12 @@ func BearerAuth(app *appctx.AppContext) gin.HandlerFunc {
 			return
 		}
 
-		var dbTV int64
-		err = app.DB.GetContext(c.Request.Context(), &dbTV,
-			`SELECT token_version FROM users WHERE uuid = $1::uuid`, claims.Subject)
+		var row struct {
+			TV     int64 `db:"token_version"`
+			Status int   `db:"status"`
+		}
+		err = app.DB.GetContext(c.Request.Context(), &row,
+			`SELECT token_version, status FROM users WHERE uuid = $1::uuid`, claims.Subject)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				i18n.JSONError(c, app.I18n, app.Config.I18n.DefaultLocale, http.StatusUnauthorized, i18n.CodeInvalidToken, i18n.MsgInvalidToken)
@@ -88,7 +91,12 @@ func BearerAuth(app *appctx.AppContext) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		if dbTV != claims.TV {
+		if row.Status != 1 {
+			i18n.JSONError(c, app.I18n, app.Config.I18n.DefaultLocale, http.StatusForbidden, i18n.CodeAccountDisabled, i18n.MsgAccountDisabled)
+			c.Abort()
+			return
+		}
+		if row.TV != claims.TV {
 			i18n.JSONError(c, app.I18n, app.Config.I18n.DefaultLocale, http.StatusUnauthorized, i18n.CodeSessionRevoked, i18n.MsgSessionRevoked)
 			c.Abort()
 			return
