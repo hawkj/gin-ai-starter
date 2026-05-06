@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -57,11 +58,30 @@ func (c Config) MailLogOnly() bool {
 	return c.Env == EnvDev
 }
 
-// Load reads `.env` from the current directory or `framework/.env`, then builds Config from **required**
-// environment variables only (no in-code defaults). Missing or invalid values produce a joined error.
-func Load() (Config, error) {
+// loadDotenvStack loads, in order (later wins on duplicate keys):
+// 1) `.env` in cwd, 2) `framework/.env`, 3) `framework/.{dev|test|prod}.env`, 4) `.{dev|test|prod}.env` in cwd.
+//
+// Step 3–4 run only when APP_ENV is already set after step 1–2 (e.g. APP_ENV in `framework/.env`, or exported in the shell).
+// Use `.prod.env` for production (APP_ENV prod or production), not `.proc.env`.
+func loadDotenvStack() {
 	_ = godotenv.Load(".env")
 	_ = godotenv.Load("framework/.env")
+
+	raw := strings.TrimSpace(os.Getenv("APP_ENV"))
+	env, err := parseEnvironment(raw)
+	if err != nil {
+		return
+	}
+	// File names: .dev.env, .test.env, .prod.env (APP_ENV production → prod).
+	rel := "." + string(env) + ".env"
+	_ = godotenv.Load(filepath.Join("framework", rel))
+	_ = godotenv.Load(rel)
+}
+
+// Load reads dotenv files (see loadDotenvStack), then builds Config from **required**
+// environment variables only (no in-code defaults). Missing or invalid values produce a joined error.
+func Load() (Config, error) {
+	loadDotenvStack()
 
 	var l loader
 	appEnvRaw := l.str("APP_ENV")
